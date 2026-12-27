@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
   const apiKey = env.GEMINI_API_KEY || env.GOOGLE_API_KEY || env.OPENAI_API_KEY
 
   return {
+    base: '/myArtificialIntelligence/',
     plugins: [
       react(),
       babel({ presets: [reactCompilerPreset()] })
