@@ -18,8 +18,6 @@ export const sendMessage = createAsyncThunk<string, string, { state: RootState }
       return rejectWithValue('Ошибка Redux: state.messageState не найден')
     }
 
-    // pending добавил текущее сообщение и '...' в конец массива.
-    // Поэтому предыдущее сообщение и ответ берём без последнего элемента.
     const history = state.person.slice(0, -1).flatMap((message, index) => {
       const answer = state.chat[index]
       return answer && answer !== '...'
@@ -45,8 +43,7 @@ export const sendMessage = createAsyncThunk<string, string, { state: RootState }
       console.log('Google AI response body:', data)
 
       if (!response.ok) {
-        const message = data.error?.message || `Ошибка запроса (${response.status})`
-        return rejectWithValue(message)
+        return rejectWithValue(data.error?.message || `Ошибка запроса (${response.status})`)
       }
 
       const answer = data?.choices?.[0]?.message?.content
@@ -78,7 +75,6 @@ const chatSlices = createSlice({
         state.error = null
       })
       .addCase(sendMessage.fulfilled, (state, action) => {
-        console.log('sendMessage.fulfilled:', action.payload)
         if (state.chat.length > 0) {
           state.chat[state.chat.length - 1] = action.payload
         }
@@ -90,7 +86,6 @@ const chatSlices = createSlice({
           action.error.message ||
           'Не удалось получить ответ'
 
-        console.log('sendMessage.rejected:', errorMessage)
         if (state.chat.length > 0) {
           state.chat[state.chat.length - 1] = errorMessage
         }
@@ -99,4 +94,5 @@ const chatSlices = createSlice({
       })
   },
 })
+
 export default chatSlices.reducer

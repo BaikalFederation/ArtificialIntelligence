@@ -313,6 +313,65 @@
   opacity: 0.58;
 }
 
+.file-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.file-picker-input {
+  display: none;
+}
+
+.file-tool-button,
+.file-clear-button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #bddaf0;
+  border-radius: 10px;
+  background: #f2f9ff;
+  color: #24536e;
+  font: inherit;
+  cursor: pointer;
+}
+
+.file-tool-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.file-write-draft {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #a9d8f5;
+  border-radius: 14px;
+  background: #f4faff;
+  color: #15364a;
+  text-align: left;
+}
+
+.file-write-draft pre {
+  max-height: 280px;
+  overflow: auto;
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: #ffffff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.file-write-draft .chat-submit {
+  justify-self: start;
+}
+
+.file-tool-error {
+  margin: 0;
+  color: #b42318;
+}
+
 @media (max-width: 600px) {
   .chat-app {
     width: calc(100% - 20px);
