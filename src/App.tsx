@@ -2,9 +2,10 @@ import { useRef, useState } from 'react'
 import { Card } from '@mui/material'
 import { useDispatch, useSelector } from 'react-redux'
 import './App.css'
-import { sendMessage } from './ChatSlices'
+import { clearFileWriteDraft, sendMessage } from './ChatSlices'
 import { Chat } from './Chat'
-import { readSelectedFile, writeTextFile } from './tools'
+import { pickExistingTextFile, readSelectedFile, writeTextFile } from './tools'
+import type { WritableTextFileHandle } from './types'
 import type { RootState } from './store'
 import type { AppDispatch } from './store'
 
@@ -15,6 +16,23 @@ function App() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [fileError, setFileError] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const fileHandleRef = useRef<WritableTextFileHandle | null>(null)
+
+  const handlePickFile = async () => {
+    try {
+      const selection = await pickExistingTextFile()
+      if (selection) {
+        setSelectedFile(selection.file)
+        fileHandleRef.current = selection.handle
+        setFileError(null)
+      } else {
+        fileInputRef.current?.click()
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      setFileError('Не удалось открыть выбранный файл.')
+    }
+  }
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -23,30 +41,25 @@ function App() {
 
     try {
       const file = selectedFile ? await readSelectedFile(selectedFile) : null
-      const prompt = file
-        ? `Пользователь выбрал файл ${file.name}. Его текст:\n\n${file.content}\n\nЗапрос пользователя: ${text}`
-        : text
       setQuestion('')
-      dispatch(sendMessage(prompt))
+      dispatch(sendMessage({ text, selectedFile: file }))
       setFileError(null)
     } catch {
       setFileError('Не удалось прочитать выбранный файл как текст.')
     }
   }
 
-  const handleSaveAnswer = async () => {
-    const answer = chatState.chat.at(-1)
-    if (!answer || answer === '...') return
+  const handleConfirmWrite = async () => {
+    const draft = chatState.fileWriteDraft
+    if (!draft) return
 
     try {
-      await writeTextFile({
-        name: selectedFile ? `edited-${selectedFile.name}` : 'ответ.txt',
-        content: answer,
-      })
+      await writeTextFile(draft, fileHandleRef.current)
+      dispatch(clearFileWriteDraft())
       setFileError(null)
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      setFileError('Не удалось сохранить файл. Попробуйте выбрать другое место.')
+      setFileError('Не удалось записать файл. Проверьте разрешение на запись и попробуйте снова.')
     }
   }
 
@@ -64,16 +77,17 @@ function App() {
           accept="text/*,.md,.json,.js,.jsx,.ts,.tsx,.css,.html,.yml,.yaml,.csv,.log"
           onChange={(event) => {
             setSelectedFile(event.target.files?.[0] ?? null)
+            fileHandleRef.current = null
             setFileError(null)
           }}
         />
         <button
           className="file-tool-button"
           type="button"
-          onClick={() => fileInputRef.current?.click()}
+          onClick={handlePickFile}
           disabled={chatState.loading}
         >
-          {selectedFile ? `Файл: ${selectedFile.name}` : 'Выбрать файл для чтения'}
+          {selectedFile ? `Выбран файл: ${selectedFile.name}` : 'Выбрать файл для инструментов'}
         </button>
         {selectedFile && (
           <button
@@ -81,18 +95,34 @@ function App() {
             type="button"
             onClick={() => {
               setSelectedFile(null)
+              fileHandleRef.current = null
               if (fileInputRef.current) fileInputRef.current.value = ''
             }}
           >
-            Убрать
-          </button>
-        )}
-        {chatState.chat.length > 0 && !chatState.loading && chatState.chat.at(-1) !== '...' && (
-          <button className="file-tool-button" type="button" onClick={handleSaveAnswer}>
-            Сохранить последний ответ в файл
+            Убрать файл
           </button>
         )}
       </div>
+
+      {chatState.fileWriteDraft && (
+        <section className="file-write-draft" aria-label="Черновик записи файла">
+          <strong>Модель предлагает записать: {chatState.fileWriteDraft.name}</strong>
+          <pre>{chatState.fileWriteDraft.content}</pre>
+          <div className="file-tools">
+            <button className="chat-submit" type="button" onClick={handleConfirmWrite}>
+              {fileHandleRef.current ? 'Подтвердить перезапись файла' : 'Подтвердить и сохранить как файл'}
+            </button>
+            <button
+              className="file-clear-button"
+              type="button"
+              onClick={() => dispatch(clearFileWriteDraft())}
+            >
+              Отмена
+            </button>
+          </div>
+          {fileHandleRef.current && <small>Текущий файл будет перезаписан только после подтверждения.</small>}
+        </section>
+      )}
 
       {fileError && <p className="file-tool-error" role="alert">{fileError}</p>}
 

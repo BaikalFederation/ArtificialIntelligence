@@ -36,6 +36,9 @@ jobs:
         run: npm ci
 
       - name: Build
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' }}
+          VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
         run: npm run build
 
       - name: Upload GitHub Pages artifact
