@@ -33,7 +33,7 @@ export const sendMessage = createAsyncThunk<
     for (let round = 0; round < 5; round += 1) {
       const apiUrl = import.meta.env.VITE_API_URL || '/openai/v1/chat/completions'
       const apiKey = import.meta.env.VITE_GOOGLE_API_KEY
-      const model = import.meta.env.VITE_GOOGLE_MODEL || 'gemini-2.5-flash-lite'
+      const model = import.meta.env.VITE_GOOGLE_MODEL || 'gemini-3.5-flash-lite'
 
       if (apiUrl.startsWith('http') && !apiKey) {
         return rejectWithValue('Ключ API не настроен. Добавьте VITE_GOOGLE_API_KEY в Secrets GitHub Actions и повторно запустите деплой.')
