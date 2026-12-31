@@ -33,6 +33,12 @@ export const sendMessage = createAsyncThunk<
     for (let round = 0; round < 5; round += 1) {
       const apiUrl = import.meta.env.VITE_API_URL || '/openai/v1/chat/completions'
       const apiKey = import.meta.env.VITE_GOOGLE_API_KEY
+      const model = import.meta.env.VITE_GOOGLE_MODEL || 'gemini-2.5-flash-lite'
+
+      if (apiUrl.startsWith('http') && !apiKey) {
+        return rejectWithValue('Ключ API не настроен. Добавьте VITE_GOOGLE_API_KEY в Secrets GitHub Actions и повторно запустите деплой.')
+      }
+
       const headers: Record<string, string> = { 'Content-Type': 'application/json' }
 
       if (apiKey) {
@@ -44,7 +50,7 @@ export const sendMessage = createAsyncThunk<
         method: 'POST',
         headers,
         body: JSON.stringify({
-          model: 'gemini-3.5-flash-lite',
+          model,
           messages,
           tools: fileTools,
           tool_choice: 'auto',
@@ -68,7 +74,10 @@ export const sendMessage = createAsyncThunk<
       console.log('Google AI response body:', data)
 
       if (!response.ok) {
-        return rejectWithValue(data.error?.message || `Ошибка запроса (${response.status})`)
+        const apiMessage = data.error?.message
+        const apiDetails = data.error?.details
+        const detailsText = apiDetails ? ` Данные API: ${JSON.stringify(apiDetails)}` : ''
+        return rejectWithValue(apiMessage ? `${apiMessage}${detailsText}` : `Ошибка запроса (${response.status})${detailsText}`)
       }
 
       const assistantMessage = data.choices?.[0]?.message
