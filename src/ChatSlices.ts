@@ -77,7 +77,12 @@ export const sendMessage = createAsyncThunk<
         const apiMessage = data.error?.message
         const apiDetails = data.error?.details
         const detailsText = apiDetails ? ` Данные API: ${JSON.stringify(apiDetails)}` : ''
-        return rejectWithValue(apiMessage ? `${apiMessage}${detailsText}` : `Ошибка запроса (${response.status})${detailsText}`)
+        const fallbackDetails = data.message || data.error || JSON.stringify(data)
+        return rejectWithValue(
+          apiMessage
+            ? `${apiMessage}${detailsText}`
+            : `Ошибка запроса (${response.status}): ${typeof fallbackDetails === 'string' ? fallbackDetails : JSON.stringify(fallbackDetails)}`,
+        )
       }
 
       const assistantMessage = data.choices?.[0]?.message
